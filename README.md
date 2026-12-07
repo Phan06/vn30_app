@@ -1,4 +1,4 @@
-# VN30 AI Forecast — Streamlit app (đồ án tốt nghiệp)
+# VN30 AI Forecast — Streamlit app 
 
 
 
