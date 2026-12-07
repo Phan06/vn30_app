@@ -1,6 +1,6 @@
 # VN30 AI Forecast — Streamlit app (đồ án tốt nghiệp)
 
-Triển khai toàn bộ notebook `Vn_transformer_realtime_fixed.ipynb` thành ứng dụng web.
+
 
 ## Chạy trong Visual Studio Code
 1. Cài Python 3.10–3.12, mở thư mục `vn30_app` bằng VS Code (File → Open Folder).
