@@ -509,7 +509,7 @@ with tab_stat:
 with tab_model:
     c1, c2 = st.columns([1.2, 1])
     with c1:
-        st.markdown("#### Kiến trúc Transformer (theo notebook)")
+        st.markdown("#### Kiến trúc Transformer")
         st.code("""Input (60 phiên × 9 đặc trưng)
  └─ Dense(64)  →  Positional Embedding
  └─ 4 × [ MultiHeadAttention(4 heads, key_dim=16) → Add&LayerNorm
