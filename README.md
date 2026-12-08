@@ -30,7 +30,7 @@
 - **Dữ liệu realtime:** fragment tự chạy lại mỗi 5–60s; lịch sử cache 1h, 20 ngày gần nhất tải lại liên tục và ghép đè. Nến hôm nay (trước 15:05) chỉ hiển thị, không vào mô hình.
 - **Dự báo đúng 1 lần/phiên:** khóa `UNIQUE(symbol, base_date)` + `INSERT OR IGNORE` ở SQLite, thêm kiểm tra tồn tại và 1 job/mã. Xóa lịch sử là xóa mềm nên phiên đó không thể dự báo lại. Muốn làm lại từ đầu: sidebar → Quản trị dữ liệu → Reset.
 - **Xóa lịch sử:** tick 1 hoặc nhiều dòng → "Xóa mục chọn"; "Xóa N dòng đang lọc"; "Xóa tất cả" (có hộp xác nhận).
-- **Thống kê & biểu đồ:** KPI (Accuracy, MAPE, MAE, RMSE, đúng xu hướng, số dự báo ≥ 93%), scatter dự báo–thực tế, phân phối sai số, accuracy theo mã, accuracy tích lũy, backtest 78 phiên (Fig. 6), phân loại ngành (Fig. 4), bản đồ nhiệt VN30.
+- **Thống kê & biểu đồ:** KPI (Accuracy, MAPE, MAE, RMSE, đúng xu hướng, số dự báo ≥ 93%), scatter dự báo–thực tế, phân phối sai số, accuracy theo mã, accuracy tích lũy, backtest 78 phiên, phân loại ngành, bản đồ nhiệt VN30.
 
 ## Lưu ý
 - Lần đầu mỗi mã phải huấn luyện (vài phút CPU); sau đó dùng lại trọng số, huấn luyện lại theo chính sách ở sidebar (mặc định mỗi phiên mới; `RETRAIN_AFTER` trong `config.py`) hoặc bấm "Huấn luyện lại" ở tab Mô hình.
