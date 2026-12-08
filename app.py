@@ -16,6 +16,7 @@ st.set_page_config(page_title="VN30 AI Forecast", page_icon="📈", layout="wide
 S.init_db()
 
 UP, DOWN, REF, ACCENT, VIOLET = "#22c55e", "#ef4444", "#f5b301", "#22d3ee", "#a78bfa"
+SYMBOLS = [s for s in C.SYMBOLS if s != C.INDEX]  # chỉ dự báo cổ phiếu VN30, bỏ VN-Index
 
 # ============================================================ CSS
 st.markdown("""
@@ -87,14 +88,14 @@ def style_fig(fig, h=420):
 
 
 def sym_label(s):
-    return "VNINDEX — Chỉ số VN-Index" if s == C.INDEX else f"{s} — {C.SECTOR[s]}"
+    return f"{s} — {C.SECTOR[s]}"
 
 
 # ============================================================ sidebar
 with st.sidebar:
     st.markdown("### 📈 VN30 AI Forecast")
     st.caption("Transformer · 60 phiên → phiên kế tiếp")
-    sym = st.selectbox("Mã theo dõi", C.SYMBOLS, format_func=sym_label, key="sym")
+    sym = st.selectbox("Mã theo dõi", SYMBOLS, format_func=sym_label, key="sym")
     refresh = st.slider("Chu kỳ cập nhật dữ liệu (giây)", 5, 60, 10, 5, key="refresh")
     auto = st.toggle("Tự động dự báo khi có phiên mới", value=True, key="auto",
                      help="Với mã đang chọn: nếu phiên mới nhất chưa có dự báo, hệ thống tự chạy ĐÚNG 1 lần.")
@@ -103,9 +104,9 @@ with st.sidebar:
                                           "kể từ lần train gần nhất. Dự báo đã tạo không bị ảnh hưởng.")
     MGR.retrain_after = {"Mỗi phiên mới (khuyến nghị)": 1, "Mỗi 5 phiên": 5, "Chỉ khi bấm tay": 0}[pol]
     st.divider()
-    if st.button("⚡ Dự báo cả rổ (VN-Index + VN30)", use_container_width=True,
+    if st.button("⚡ Dự báo cả rổ VN30", use_container_width=True,
                  help="Xếp hàng dự báo cho mọi mã CHƯA có dự báo ở phiên mới nhất. Mã đã có sẽ bị bỏ qua."):
-        st.toast(f"Đã xếp hàng {MGR.request_many(C.SYMBOLS)} mã", icon="⚡")
+        st.toast(f"Đã xếp hàng {MGR.request_many(SYMBOLS)} mã", icon="⚡")
     if st.button("🔄 Làm mới cache dữ liệu", use_container_width=True):
         D.clear_cache()
         st.rerun()
@@ -129,8 +130,7 @@ with st.sidebar:
 # ============================================================ hero
 st.markdown("""
 <div class="hero"><h1>VN30 AI Automatic Forecast</h1>
-<p>Dự báo giá đóng cửa phiên kế tiếp của VN-Index &amp; 30 cổ phiếu VN30 bằng Transformer · dữ liệu cập nhật thời gian thực ·
-mỗi phiên chỉ dự báo một lần, không thể sửa.</p></div>""", unsafe_allow_html=True)
+<p>Dự báo giá đóng cửa phiên kế tiếp của 30 cổ phiếu VN30 bằng Transformer · dữ liệu cập nhật thời gian thực ·</p></div>""", unsafe_allow_html=True)
 
 tab_live, tab_fc, tab_hist, tab_stat, tab_model = st.tabs(
     ["📡 Thị trường", "🔮 Dự báo", "🗂️ Lịch sử dự báo", "📊 Thống kê & Biểu đồ", "🧠 Mô hình"])
@@ -162,7 +162,7 @@ def candle_fig(df: pd.DataFrame, live: dict | None, sym: str, fc: dict | None, b
 
 
 def live_panel():
-    sym = st.session_state.get("sym", C.INDEX)
+    sym = st.session_state.get("sym", SYMBOLS[0])
     # --- đồng bộ: chốt kết quả, phát hiện job xong -> vẽ lại toàn trang
     try:
         settled = settle_pending()
@@ -202,7 +202,7 @@ def live_panel():
     c1.markdown(card(f"{sym} · {'Giá live' if live else 'Giá đóng cửa'}", fmt(sym, price),
                      "đang khớp lệnh" if live else f"phiên {comp.index[-1]:%d/%m}", cls(chg)), unsafe_allow_html=True)
     c2.markdown(card("Thay đổi", f"{chg:+,.2f}", f"{pct:+.2f}% so với tham chiếu", cls(chg)), unsafe_allow_html=True)
-    c3.markdown(card("Khối lượng", f"{vol:,.0f}", "cổ phiếu" if sym != C.INDEX else "CP toàn sàn"), unsafe_allow_html=True)
+    c3.markdown(card("Khối lượng", f"{vol:,.0f}", "cổ phiếu"), unsafe_allow_html=True)
     rng = f"{(live or last_row)['low']:,.2f} – {(live or last_row)['high']:,.2f}"
     c4.markdown(card("Biên độ phiên", rng, "thấp – cao"), unsafe_allow_html=True)
     st.write("")
@@ -232,7 +232,7 @@ def live_panel():
                              paper_bgcolor="rgba(0,0,0,0)", template="plotly_dark")
             st.plotly_chart(tm, use_container_width=True)
     with st.expander("📋 Bảng giá toàn rổ", expanded=False):
-        t = ok.rename(columns={"symbol": "Mã", "sector": "Ngành", "last": "Giá", "prev": "Tham chiếu",
+        t = v30.rename(columns={"symbol": "Mã", "sector": "Ngành", "last": "Giá", "prev": "Tham chiếu",
                                "pct": "%", "volume": "Khối lượng"})[["Mã", "Ngành", "Giá", "Tham chiếu", "%", "Khối lượng"]]
         st.dataframe(t, hide_index=True, use_container_width=True, height=360,
                      column_config={"%": st.column_config.NumberColumn(format="%+.2f%%"),
@@ -245,7 +245,7 @@ with tab_live:
 
 # ============================================================ TAB 2 — dự báo
 def forecast_panel():
-    sym = st.session_state.get("sym", C.INDEX)
+    sym = st.session_state.get("sym", SYMBOLS[0])
     try:
         info = D.get_symbol_data(sym)
     except Exception as e:  # noqa: BLE001
@@ -340,7 +340,7 @@ with tab_fc:
 def prep_history(df: pd.DataFrame) -> pd.DataFrame:
     if df.empty:
         return df
-    d = df.copy()
+    d = df[df["symbol"] != C.INDEX].copy()  # ẩn bản ghi VN-Index cũ
     d["delta"] = (d["predicted"] / d["base_close"] - 1) * 100
     d["actual"] = pd.to_numeric(d["actual"], errors="coerce")
     d["abs_err"] = (d["actual"] - d["predicted"]).abs()
@@ -474,6 +474,8 @@ with tab_stat:
     import json
     evs = {}
     for p in C.EVAL_DIR.glob("*.json"):
+        if p.stem == C.INDEX:
+            continue
         try:
             evs[p.stem] = json.loads(p.read_text())
         except Exception:  # noqa: BLE001
@@ -491,7 +493,7 @@ with tab_stat:
                               yaxis_range=[max(0, ba.min() - 3), 101])
             st.plotly_chart(style_fig(fig, 400), use_container_width=True)
         with e2:
-            sec = pd.Series([C.SECTOR.get(s, "Other") for s in ba.index if s != C.INDEX]).value_counts()
+            sec = pd.Series([C.SECTOR.get(s, "Other") for s in ba.index]).value_counts()
             fig = go.Figure(go.Pie(labels=sec.index, values=sec.values, hole=.55, textinfo="label+percent"))
             fig.update_layout(title="Phân loại theo ngành")
             st.plotly_chart(style_fig(fig, 400).update_layout(showlegend=False), use_container_width=True)
@@ -507,29 +509,13 @@ with tab_stat:
 
 # ============================================================ TAB 5 — mô hình
 with tab_model:
-    c1, c2 = st.columns([1.2, 1])
-    with c1:
-        st.markdown("#### Kiến trúc Transformer")
-        st.code("""Input (60 phiên × 9 đặc trưng)
- └─ Dense(64)  →  Positional Embedding
- └─ 4 × [ MultiHeadAttention(4 heads, key_dim=16) → Add&LayerNorm
-          Dense(128, ReLU) → Dropout → Dense(64) → Add&LayerNorm ]   (Dropout 0.1)
- └─ GlobalAveragePooling1D → Dropout → Dense(1)
-Loss: MSE · Optimizer: Adam · batch 32 · epochs ≤ 1000
-EarlyStopping(monitor='loss', patience=8, restore_best_weights=True)""", language="text")
-        st.markdown("""
-**Đặc trưng (9):** open, high, low, close, volume, SMA20, MACD, MACD-signal, RSI14.
-**Chuẩn hóa:** MinMax, fit **chỉ trên tập train** (không rò rỉ dữ liệu).
-**Chia dữ liệu:** test = 78 phiên gần nhất; train = toàn bộ lịch sử trước đó.
-**Chỉ số:** Accuracy = 100 − MAPE, so với ngưỡng 93% (biên độ sàn HOSE 7%).
-""")
-    with c2:
+    with st.container():
         st.markdown("#### Quy tắc vận hành")
         st.markdown(f"""
 - **Dữ liệu realtime:** tải lại mỗi {st.session_state.get('refresh', 10)}s; nến hôm nay (trước 15:05) chỉ để hiển thị, **không** đưa vào mô hình.
-- **Dự báo 1 lần:** khóa theo cặp *(mã, phiên dữ liệu cuối)* ở cơ sở dữ liệu — không thể ghi đè.
+- **Dự báo:** khóa theo cặp *(mã, phiên dữ liệu cuối)* ở cơ sở dữ liệu.
 - **Chốt kết quả:** khi phiên kế tiếp đóng cửa, hệ thống tự điền giá thực tế & sai số.
-- **Biên độ ±7%:** dự báo cổ phiếu được kẹp trong trần/sàn HOSE (VN-Index không kẹp); giá thô vẫn lưu.
+- **Biên độ ±7%:** dự báo cổ phiếu được kẹp trong trần/sàn HOSE; giá thô vẫn lưu.
 - **Huấn luyện lại:** theo chính sách ở sidebar (mặc định mỗi phiên mới) hoặc bấm tay bên dưới; giữa các lần dùng lại trọng số đã lưu.
 """)
         meta = None
@@ -565,7 +551,7 @@ EarlyStopping(monitor='loss', patience=8, restore_best_weights=True)""", languag
         if busy:
             j = MGR.job(sym)
             st.info(f"{j['msg']} · epoch {j.get('epoch', 0)}", icon="🧠")
-        jobs = {s: MGR.job(s) for s in C.SYMBOLS if MGR.job(s)}
+        jobs = {s: MGR.job(s) for s in SYMBOLS if MGR.job(s)}
         if jobs:
             st.markdown("#### Hàng đợi / tiến trình")
             st.dataframe(pd.DataFrame([{"Mã": s, "Trạng thái": j["state"], "Chi tiết": j["msg"], "Epoch": j.get("epoch", 0)}
